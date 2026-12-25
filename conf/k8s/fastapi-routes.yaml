@@ -75,6 +75,7 @@ fastapiRoutes:
     - GET /api/likes
     - POST /api/link
     - GET /api/monthly_logins.json
+    - GET /api/patron/likes
     - POST /api/unlink
     - POST /api/unlink.json
     - GET /api/volumes/{brief_or_full}/json/{req}

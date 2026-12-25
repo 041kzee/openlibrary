@@ -16,6 +16,7 @@ GET /api/books
 GET /api/books.json
 GET /api/likes
 GET /api/monthly_logins.json
+GET /api/patron/likes
 GET /authors
 GET /availability/v2
 GET /awards/count.json
