@@ -7,7 +7,7 @@ import pytest
 import web
 
 from openlibrary.core.likes import Likes
-from openlibrary.plugins.upstream.likes import get_patron_likes, likes_control
+from openlibrary.plugins.upstream.likes import likes_control
 from openlibrary.utils.request_context import site as site_context
 
 
@@ -140,7 +140,7 @@ def test_like_endpoint_saves_latest_value(likes_db):
 
 
 def test_like_unauthenticated():
-    # `create=True` -- see test_patron_likes_unauthenticated below for why.
+    # web.ctx.site may be unset when this test runs in isolation.
     with patch("web.data", return_value=b'{"key": "/works/OL1W", "value": 1}'), patch.object(web.ctx, "site", create=True) as mock_site:
         mock_site.get_user.return_value = None
         site_context.set(mock_site)
@@ -172,72 +172,6 @@ def test_unlike_missing_key():
         site_context.set(mock_ctx.site)
         with pytest.raises(web.HTTPError):
             likes_control().DELETE()
-
-
-def test_patron_likes_unauthenticated():
-    # `create=True` avoids a test-isolation gap in this file's other tests:
-    # `web.ctx` may not have a `site` attribute yet until something in the
-    # broader suite sets it as a side effect, which makes plain
-    # `patch.object(web.ctx, "site")` (no `create=True`) fail before this test
-    # even runs, depending on execution order.
-    with patch.object(web.ctx, "site", create=True) as mock_site:
-        mock_site.get_user.return_value = None
-        site_context.set(mock_site)
-        web.ctx.headers = []
-        with pytest.raises(web.HTTPError):
-            get_patron_likes().GET()
-
-
-def test_patron_likes_ignores_username_param_and_uses_caller_identity():
-    # A patron must only ever be able to fetch their own likes -- the endpoint
-    # must not accept an arbitrary `username` to look up another patron's likes.
-    with (
-        patch("web.input", return_value=web.storage(username="someone_else", limit=50, offset=0)),
-        patch("web.ctx") as mock_ctx,
-        patch("openlibrary.core.likes.Likes.get_for_patron", return_value=[]) as mock_get_for_patron,
-    ):
-        mock_ctx.site.get_user.return_value = FakeUser("test_user")
-        site_context.set(mock_ctx.site)
-
-        get_patron_likes().GET()
-
-        mock_get_for_patron.assert_called_once_with("test_user", 50, 0)
-
-
-def test_patron_likes_invalid_limit():
-    with (
-        patch("web.input", return_value=web.storage(limit="not-a-number", offset=0)),
-        patch("web.ctx") as mock_ctx,
-    ):
-        mock_ctx.site.get_user.return_value = FakeUser("test_user")
-        site_context.set(mock_ctx.site)
-        with pytest.raises(web.HTTPError):
-            get_patron_likes().GET()
-
-
-def test_patron_likes_negative_offset():
-    with (
-        patch("web.input", return_value=web.storage(limit=50, offset=-1)),
-        patch("web.ctx") as mock_ctx,
-    ):
-        mock_ctx.site.get_user.return_value = FakeUser("test_user")
-        site_context.set(mock_ctx.site)
-        with pytest.raises(web.HTTPError):
-            get_patron_likes().GET()
-
-
-def test_patron_likes_limit_is_capped():
-    with (
-        patch("web.input", return_value=web.storage(limit=100_000, offset=0)),
-        patch("web.ctx") as mock_ctx,
-        patch("openlibrary.core.likes.Likes.get_for_patron", return_value=[]) as mock_get_for_patron,
-    ):
-        mock_ctx.site.get_user.return_value = FakeUser("test_user")
-        site_context.set(mock_ctx.site)
-
-        get_patron_likes().GET()
-
-        mock_get_for_patron.assert_called_once_with("test_user", get_patron_likes.MAX_LIMIT, 0)
 
 
 def test_get_count():

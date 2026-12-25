@@ -44,26 +44,3 @@ class likes_control(delegate.page):
                 }
             )
         )
-
-
-class get_patron_likes(delegate.page):
-    path = "/api/patron/likes"
-
-    MAX_LIMIT = 200
-
-    def GET(self):
-        user = site.get().get_user()
-        if not user:
-            raise web.unauthorized()
-        username = user.key.split("/")[-1]
-        i = web.input(limit=50, offset=0)
-        try:
-            limit = int(i.limit)
-            offset = int(i.offset)
-        except ValueError:
-            raise web.badrequest("limit and offset must be integers")
-        if limit < 0 or offset < 0:
-            raise web.badrequest("limit and offset must not be negative")
-        limit = min(limit, self.MAX_LIMIT)
-        likes = Likes.get_for_patron(username, limit, offset)
-        return delegate.RawText(json.dumps(list(likes), default=str))
