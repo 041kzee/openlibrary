@@ -15,6 +15,7 @@ GET /advancedsearch
 GET /api/books
 GET /api/books.json
 GET /api/likes
+GET /api/likes.json
 GET /api/monthly_logins.json
 GET /api/patron/likes
 GET /authors
@@ -96,6 +97,8 @@ HEAD /account/create
 HEAD /account/email/forgot-ia
 HEAD /account/waitlist
 HEAD /advancedsearch
+HEAD /api/likes
+HEAD /api/likes.json
 HEAD /authors
 HEAD /barcodescanner
 HEAD /docs
